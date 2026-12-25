@@ -849,11 +849,18 @@ const SelectContentImpl = /* @__PURE__ */ React.forwardRef<
     React.useEffect(() => {
       const ownerWindow = getOwnerWindow(content);
       const close = () => onOpenChange(false);
+      const initialWidth = ownerWindow.innerWidth;
+      // The on-screen keyboard changes only the height.
+      const handleResize = () => {
+        if (ownerWindow.innerWidth !== initialWidth) {
+          close();
+        }
+      };
       ownerWindow.addEventListener('blur', close);
-      ownerWindow.addEventListener('resize', close);
+      ownerWindow.addEventListener('resize', handleResize);
       return () => {
         ownerWindow.removeEventListener('blur', close);
-        ownerWindow.removeEventListener('resize', close);
+        ownerWindow.removeEventListener('resize', handleResize);
       };
     }, [content, onOpenChange]);
 

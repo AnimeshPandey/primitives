@@ -2499,3 +2499,40 @@ describe('Select inside Shadow DOM', () => {
     }
   });
 });
+
+describe('given an open Select when the window resizes (#2634)', () => {
+  const originalWidth = window.innerWidth;
+  const originalHeight = window.innerHeight;
+
+  afterEach(() => {
+    cleanup();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
+  });
+
+  it('stays open when only the height changes, as when the on-screen keyboard opens', async () => {
+    const onOpenChange = vi.fn();
+    render(<SelectTest defaultOpen onOpenChange={onOpenChange} />);
+    await waitFor(() => screen.getByRole('listbox'));
+
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: originalHeight - 300,
+    });
+    fireEvent(window, new Event('resize'));
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('closes when the width changes', async () => {
+    const onOpenChange = vi.fn();
+    render(<SelectTest defaultOpen onOpenChange={onOpenChange} />);
+    await waitFor(() => screen.getByRole('listbox'));
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth - 200 });
+    fireEvent(window, new Event('resize'));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
